@@ -1,3 +1,4 @@
 .aws.env
 scratch/
 __pycache__/
+build/

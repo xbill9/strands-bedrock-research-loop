@@ -2,6 +2,26 @@
 
 Newest first.
 
+## 2026-11-27: on AgentCore Runtime and ECS Express Mode
+
+The three agents run on AgentCore Runtime (code deploy, ARM64, Python 3.13, platform V2,
+IAM inbound auth); the web app runs on ECS Express Mode and signs its A2A calls with SigV4.
+One run through the public URL on "Curling": the judge failed round 1 and passed round 2,
+then an 11,102-character course. One run from a laptop against the runtimes: 22.5 s
+(researcher 6.9 s, judge 4.4 s, content builder 11.1 s), judge pass on round 1.
+
+### AgentCore drops the A2A-Version header unless it is allowlisted
+
+The first call through AgentCore failed with `A2A version '0.3' is not supported by this
+handler. Expected version '1.0'.` a2a-sdk 1.x clients send `A2A-Version: 1.0`; AgentCore
+passes only allowlisted request headers, and an a2a-sdk 1.x server treats a missing header
+as 0.3. `--request-header-configuration '{"requestHeaderAllowlist": ["A2A-Version"]}'` fixes it.
+
+### The agent card must advertise the runtime's URL
+
+The a2a client sends its calls to the URL in the card. Each runtime is created, then updated
+with `PUBLIC_URL` set to its own invocation URL, which needs the ARN from the create.
+
 ## 2026-11-27: web app and the fail path
 
 The ADK frontend (`app/frontend`) runs unchanged. `app/main.py` runs the Strands graph in
@@ -68,6 +88,3 @@ normal result and the graph reported `Status.COMPLETED`. The orchestrator checks
 a2a-sdk 1.3.1 warns on every card: `REQUIRED fields missing or empty:
 supported_interfaces[0].protocol_version, skills`.
 
-### Not tested yet
-
-- AgentCore deployment.

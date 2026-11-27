@@ -19,7 +19,18 @@ MAX_ROUNDS = int(os.environ.get("MAX_ROUNDS", "3"))  # ADK LoopAgent max_iterati
 
 
 def remote(name: str, default_url: str) -> A2AAgent:
-    return A2AAgent(endpoint=os.environ.get(f"{name.upper()}_URL", default_url), name=name)
+    """A remote agent: on AgentCore if <NAME>_ARN is set (SigV4-signed), else plain HTTP."""
+    arn = os.environ.get(f"{name.upper()}_ARN")
+    if not arn:
+        return A2AAgent(endpoint=os.environ.get(f"{name.upper()}_URL", default_url), name=name)
+    import boto3
+    from a2a.client import ClientConfig
+
+    from sigv4 import runtime_url, signed_client
+
+    region = arn.split(":")[3]
+    http, _ = signed_client(boto3.Session(region_name=region), region, timeout=300.0)
+    return A2AAgent(endpoint=runtime_url(arn, region), name=name, client_config=ClientConfig(httpx_client=http))
 
 
 def verdict(state) -> str:

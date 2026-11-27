@@ -16,6 +16,22 @@ def model() -> BedrockModel:
 
 
 def serve(agent: Agent, port: int) -> None:
-    host = os.environ.get("HOST", "0.0.0.0")
+    """Serve the agent over A2A.
+
+    Locally: on `port`. On AgentCore Runtime (ON_AGENTCORE=1): the A2A contract is
+    port 9000, A2A at `/` and a `/ping` health check. PUBLIC_URL is the address the
+    agent card advertises; on AgentCore it is the runtime's invocation URL.
+    """
+    import uvicorn
+
+    on_agentcore = os.environ.get("ON_AGENTCORE") == "1"
+    port = 9000 if on_agentcore else port
     public_url = os.environ.get("PUBLIC_URL", f"http://localhost:{port}/")
-    A2AServer(agent=agent, host=host, port=port, http_url=public_url, serve_at_root=True).serve()
+    server = A2AServer(agent=agent, host="0.0.0.0", port=port, http_url=public_url, serve_at_root=True)
+    app = server.to_fastapi_app()
+
+    @app.get("/ping")
+    def ping():
+        return {"status": "Healthy"}
+
+    uvicorn.run(app, host="0.0.0.0", port=port)
