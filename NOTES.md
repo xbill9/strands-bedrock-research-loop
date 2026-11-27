@@ -2,6 +2,35 @@
 
 Newest first.
 
+## 2026-11-27: web app and the fail path
+
+The ADK frontend (`app/frontend`) runs unchanged. `app/main.py` runs the Strands graph in
+process and turns its node start/stop events into the same NDJSON progress and result lines.
+One run through it on "Curling": one `web_search` (5 sources, 3.6 s), judge pass on round 1,
+an 11,520-character course.
+
+The fail path, with `tests/fail_judge.py` (a judge that fails everything) on port 8012:
+
+| Stage | Round 1 | Round 2 | Round 3 |
+|---|---|---|---|
+| researcher | 6.5 s | 13.8 s | 14.1 s |
+| judge | 0.5 s | 0.5 s | 0.6 s |
+
+36.1 s in total, `Status.COMPLETED`, no course. The researcher's queries followed the
+feedback: `'Curling'` (5 sources), then `'curling rules detailed explanation'` twice
+(4 sources, then 0).
+
+### A graph execution limit is not a loop limit
+
+With only `set_max_node_executions(7)`, the always-fail run started a fourth researcher round
+and then ended `Status.FAILED` on the limit. The fail edge now also requires fewer than
+`MAX_ROUNDS` judge runs, which stops cleanly after three rounds like ADK's `LoopAgent`.
+
+### `execution_order` timings repeat on a loop
+
+`result.execution_order` lists the same node object once per run, so `execution_time` shows
+the last run's time on every row. The orchestrator times each run from the stream events.
+
 ## 2026-11-27: first end-to-end run, local Docker, us-east-1
 
 Strands 1.66.0+pr3923, a2a-sdk 1.3.1, Nova 2 Lite (`us.amazon.nova-2-lite-v1:0`) for all three agents.
@@ -41,6 +70,4 @@ supported_interfaces[0].protocol_version, skills`.
 
 ### Not tested yet
 
-- The fail path: the judge has passed on the first round every time, so the loop back to the
-  researcher has not run.
-- Whether the researcher called `web_search` in the end-to-end run (its output is not logged).
+- AgentCore deployment.

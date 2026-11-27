@@ -34,8 +34,17 @@ def verdict(state) -> str:
         return "pass" if '"status": "pass"' in text or '"status":"pass"' in text else "fail"
 
 
-passed = lambda state: verdict(state) == "pass"
-failed = lambda state: verdict(state) == "fail"
+def judge_runs(state) -> int:
+    return sum(1 for n in state.execution_order if n.node_id == "judge")
+
+
+def passed(state) -> bool:
+    return verdict(state) == "pass"
+
+
+def failed(state) -> bool:
+    """Loop back only while rounds remain: ADK's LoopAgent stops after max_iterations."""
+    return verdict(state) == "fail" and judge_runs(state) < MAX_ROUNDS
 
 
 def build_graph():
@@ -53,14 +62,29 @@ def build_graph():
     return b.build()
 
 
-def main(topic: str) -> None:
+async def run(topic: str):
+    """Run the graph, timing each node execution from the stream events."""
     graph = build_graph()
+    stages, started, result = [], {}, None
+    async for ev in graph.stream_async(topic):
+        kind = ev.get("type")
+        if kind == "multiagent_node_start":
+            started[ev["node_id"]] = time.time()
+        elif kind == "multiagent_node_stop":
+            stages.append((ev["node_id"], time.time() - started.pop(ev["node_id"])))
+        elif kind == "multiagent_result":
+            result = ev["result"]
+    return graph, result, stages
+
+
+def main(topic: str) -> None:
+    import asyncio
+
     t0 = time.time()
-    result = graph(topic)
-    total = time.time() - t0
-    print(f"status={result.status} total_s={total:.1f} order={[n.node_id for n in result.execution_order]}")
-    for n in result.execution_order:
-        print(f"  {n.node_id:16s} {n.execution_time / 1000:6.1f} s")
+    graph, result, stages = asyncio.run(run(topic))
+    print(f"status={result.status} total_s={time.time() - t0:.1f} order={[n for n, _ in stages]}")
+    for node, secs in stages:
+        print(f"  {node:16s} {secs:6.1f} s")
     print(f"judge_verdict={verdict(graph.state)}")
     course = result.results.get("content_builder")
     text = str(course.result).strip() if course else ""

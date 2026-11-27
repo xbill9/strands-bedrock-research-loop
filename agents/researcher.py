@@ -4,12 +4,17 @@ Strands does not handle Bedrock server-side tools (it tries to run `nova_groundi
 as a local tool), so grounding runs inside an ordinary Strands tool that calls
 Converse directly and returns the text with its cited URLs.
 """
+import logging
+import time
+
 import boto3
 from strands import Agent, tool
 
 from common import MODEL_ID, REGION, model, serve
 
 _bedrock = boto3.client("bedrock-runtime", region_name=REGION)
+logging.basicConfig(level=logging.INFO)
+log = logging.getLogger("researcher")
 
 
 @tool
@@ -19,6 +24,7 @@ def web_search(query: str) -> str:
     Args:
         query: What to look up.
     """
+    t0 = time.time()
     resp = _bedrock.converse(
         modelId=MODEL_ID,
         messages=[{"role": "user", "content": [{"text": query}]}],
@@ -32,6 +38,7 @@ def web_search(query: str) -> str:
             url = c.get("location", {}).get("web", {}).get("url")
             if url and url not in urls:
                 urls.append(url)
+    log.info("web_search query=%r sources=%d secs=%.1f", query, len(urls), time.time() - t0)
     return "".join(text) + "\n\nSources:\n" + "\n".join(f"- {u}" for u in urls)
 
 

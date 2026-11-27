@@ -18,3 +18,18 @@ services:
     command: python content_builder.py
     environment: {AWS_REGION: us-east-1, PUBLIC_URL: "http://content_builder:8003/"}
     ports: ["8003:8003"]
+  stub_judge:
+    <<: *agent
+    command: python /app/tests/fail_judge.py
+    environment: {AWS_REGION: us-east-1, PUBLIC_URL: "http://stub_judge:8012/"}
+    profiles: [test]
+  web:
+    <<: *agent
+    command: python /app/app/main.py
+    environment:
+      AWS_REGION: us-east-1
+      RESEARCHER_URL: "http://researcher:8001/"
+      JUDGE_URL: "http://judge:8002/"
+      CONTENT_BUILDER_URL: "http://content_builder:8003/"
+    ports: ["8000:8000"]
+    depends_on: [researcher, judge, content_builder]
