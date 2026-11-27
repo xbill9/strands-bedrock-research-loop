@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Package the agents for AgentCore Runtime (code deploy, ARM64, Python 3.13):
+# Package the agents for AgentCore Runtime (code deploy, ARM64, Python 3.14):
 # one zip with every agent module and its dependencies at the zip root.
 # Strands comes from harness-sdk PR #3923 at a pinned commit, built as a wheel.
 set -euo pipefail
@@ -17,7 +17,7 @@ SETUPTOOLS_SCM_PRETEND_VERSION=1.66.0+pr3923 python3 -m pip wheel -q --no-deps -
 
 python3 -m pip install -q --target "$OUT/staging" \
   --platform manylinux2014_aarch64 --platform manylinux_2_28_aarch64 \
-  --implementation cp --python-version 3.13 --only-binary=:all: \
+  --implementation cp --python-version 3.14 --only-binary=:all: \
   "$OUT"/wheels/strands_agents-*.whl "a2a-sdk[http-server]>=1.3.1,<2" uvicorn fastapi boto3
 cp "$ROOT"/agents/*.py "$OUT/staging/"
 find "$OUT/staging" -name __pycache__ -prune -exec rm -rf {} +

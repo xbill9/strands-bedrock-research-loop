@@ -50,7 +50,7 @@ runtime_id() {  # existing runtime id by name, or empty
 deploy() {  # name entrypoint public_url
   local name="$1" entry="$2" url="$3" id
   local artifact="{\"codeConfiguration\": {\"code\": {\"s3\": {\"bucket\": \"$BUCKET\", \"prefix\": \"$KEY\"}},
-                   \"runtime\": \"PYTHON_3_13\", \"entryPoint\": [\"$entry\"]}}"
+                   \"runtime\": \"PYTHON_3_14\", \"entryPoint\": [\"$entry\"]}}"
   local env="{\"ON_AGENTCORE\": \"1\", \"MODEL_ID\": \"$MODEL_ID\", \"PUBLIC_URL\": \"$url\"}"
   id="$(runtime_id "$name")"
   if [[ -z "$id" ]]; then

@@ -1,14 +1,12 @@
-Fri Nov 27 07:39:53 PM UTC 2026
-sha256:94abf64921c2e7b18cdb507e528229d3fae7bad7efd2da5bbedc382a522035dd
-sha256:6a6ceb61b46bc2f2a32cfbdbe682d5d8330d3e7453472f825ceeb7b3d43de142
+Fri Nov 27 08:15:13 PM UTC 2026
   -e CONTENT_BUILDER_URL=http://content_builder:8003/ researcher python orchestrator.py Curling
-status=Status.COMPLETED total_s=31.8 order=['researcher', 'judge', 'researcher', 'judge', 'researcher', 'judge']
-  researcher          7.0 s
-  judge               0.6 s
-  researcher         10.5 s
+status=Status.COMPLETED total_s=31.2 order=['researcher', 'judge', 'researcher', 'judge', 'researcher', 'judge']
+  researcher          7.2 s
+  judge               0.7 s
+  researcher         12.6 s
+  judge               0.7 s
+  researcher          9.4 s
   judge               0.5 s
-  researcher         12.5 s
-  judge               0.6 s
 judge_verdict=fail
 
 (no course: the judge never passed the research)

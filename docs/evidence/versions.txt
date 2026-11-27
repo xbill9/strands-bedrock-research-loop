@@ -1,11 +1,10 @@
-Fri Nov 27 07:41:08 PM UTC 2026
-python 3.12.16
+Fri Nov 27 08:16:18 PM UTC 2026
+python 3.14.10
 strands-agents 1.66.0+pr3923
 a2a-sdk 1.3.1
 boto3 1.44.12
 fastapi 0.165.0
 uvicorn 0.54.0
-
 released strands-agents on PyPI:
 1.67.0 2026-11-25 ['a2a-sdk<0.4.0,>=0.3.0; extra == "a2a"']
 a2a-sdk 0.3.26 2026-04-09

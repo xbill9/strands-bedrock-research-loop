@@ -64,7 +64,7 @@ PR 3923 OPEN opened 2026-08-21T17:34:58Z head 95477761ec3837f68ddf540bf5e766cf43
 One base image carries Strands from the pinned commit and `a2a-sdk` 1.3.1. The version is set by hand because the build reads it from git tags the fork does not have.
 
 ```dockerfile
-FROM python:3.12-slim
+FROM python:3.14-slim
 RUN apt-get update && apt-get install -y --no-install-recommends git && rm -rf /var/lib/apt/lists/*
 ARG STRANDS_SHA=95477761ec3837f68ddf540bf5e766cf431fcaf1
 ENV SETUPTOOLS_SCM_PRETEND_VERSION_FOR_STRANDS_AGENTS=1.66.0+pr3923 \
@@ -78,7 +78,7 @@ RUN pip install --no-cache-dir \
 What the image holds:
 
 ```
-python 3.12.16
+python 3.14.10
 strands-agents 1.66.0+pr3923
 a2a-sdk 1.3.1
 boto3 1.44.12
@@ -240,10 +240,10 @@ make local
 One run of the orchestrator on "Curling":
 
 ```
-status=Status.COMPLETED total_s=14.8 order=['researcher', 'judge', 'content_builder']
-  researcher          6.6 s
-  judge               1.2 s
-  content_builder     7.0 s
+status=Status.COMPLETED total_s=16.4 order=['researcher', 'judge', 'content_builder']
+  researcher          6.3 s
+  judge               1.1 s
+  content_builder     8.9 s
 judge_verdict=pass
 ```
 
@@ -254,7 +254,7 @@ progress 🔍 Researcher is gathering information... (round 1)
 progress ⚖️ Judge is evaluating findings... (round 1)
 progress ⚖️ Judge verdict: pass
 progress ✍️ Content Builder is writing the course...
-result # Comprehensive Course on Curling  ## **Course Overview** ...
+result # Comprehensive Curling Course  ## Introduction to Curling ...
 ```
 
 ---
@@ -268,13 +268,13 @@ make test
 ```
 
 ```
-status=Status.COMPLETED total_s=31.8 order=['researcher', 'judge', 'researcher', 'judge', 'researcher', 'judge']
-  researcher          7.0 s
-  judge               0.6 s
-  researcher         10.5 s
+status=Status.COMPLETED total_s=31.2 order=['researcher', 'judge', 'researcher', 'judge', 'researcher', 'judge']
+  researcher          7.2 s
+  judge               0.7 s
+  researcher         12.6 s
+  judge               0.7 s
+  researcher          9.4 s
   judge               0.5 s
-  researcher         12.5 s
-  judge               0.6 s
 judge_verdict=fail
 
 (no course: the judge never passed the research)
@@ -283,9 +283,9 @@ judge_verdict=fail
 Three rounds, a clean stop, and no course. The researcher's searches follow the judge's feedback, which asked for more detail on the rules:
 
 ```
-INFO:researcher:web_search query='Curling' sources=7 secs=3.2
-INFO:researcher:web_search query='curling rules detailed explanation' sources=5 secs=6.5
-INFO:researcher:web_search query='curling rules detailed explanation' sources=7 secs=5.4
+INFO:researcher:web_search query='Curling' sources=6 secs=3.8
+INFO:researcher:web_search query='curling rules detailed explanation' sources=5 secs=3.7
+INFO:researcher:web_search query='curling rules detailed explanation' sources=5 secs=6.1
 ```
 
 ---
@@ -306,7 +306,7 @@ def ping():
     return {"status": "Healthy"}
 ```
 
-AgentCore runs ARM64. `infra/build_zip.sh` builds the Strands wheel from the pinned commit and installs everything for `manylinux aarch64` and Python 3.13 into one code package, so no ARM64 Docker build is needed. `infra/deploy_agents.sh` uploads it and creates three runtimes with `serverProtocol: A2A` and IAM inbound auth.
+AgentCore runs ARM64. `infra/build_zip.sh` builds the Strands wheel from the pinned commit and installs everything for `manylinux aarch64` and Python 3.14 (`PYTHON_3_14`) into one code package, so no ARM64 Docker build is needed. `infra/deploy_agents.sh` uploads it and creates three runtimes with `serverProtocol: A2A` and IAM inbound auth.
 
 The agent card must advertise the runtime's own invocation URL, because the A2A client sends its messages to the URL in the card. That URL contains the runtime ARN, so each runtime is created first and then updated with `PUBLIC_URL` set.
 
@@ -416,13 +416,13 @@ deleted role srl-agentcore-exec
 The goal of this article was to port an ADK research, judge and course loop to Strands on Amazon Bedrock. The key to the solution was a Strands graph over three A2A agents on AgentCore Runtime, with Nova Web Grounding standing in for Google Search. The results were:
 
 - 🟢 The judge's prompt and Pydantic schema carried over unchanged, and its verdict crossed A2A as JSON text.
-- 🟢 One graph replaced `SequentialAgent`, `LoopAgent` and the escalation agent; the fail path ran three rounds in 31.8 s and stopped with no course.
+- 🟢 One graph replaced `SequentialAgent`, `LoopAgent` and the escalation agent; the fail path ran three rounds in 31.2 s and stopped with no course.
 - 🟢 Through AgentCore Runtime, one pass of the loop took 22.5 s.
 - ❌ Strands treats Bedrock's `nova_grounding` as a missing local tool; it works inside a `@tool` that calls Converse.
 - ❌ AgentCore drops the `A2A-Version` header unless it is allowlisted, and `a2a-sdk` 1.x then refuses every call as version 0.3.
 - ⚠️ A2A 1.x in Strands comes from an unmerged pull request, and a failed remote agent comes back as a successful reply.
 
-Scope: one AWS account in us-east-1 on 2026-11-27, Amazon Nova 2 Lite (`us.amazon.nova-2-lite-v1:0`) for all three agents, Strands built from harness-sdk commit `95477761` with `a2a-sdk` 1.3.1. Each timing is a single run on "Curling": the local runs in Docker on one laptop, the AgentCore run called from the same laptop. The model's searches and verdicts vary between runs, so the times and round counts will too.
+Scope: one AWS account in us-east-1 on 2026-11-27, Amazon Nova 2 Lite (`us.amazon.nova-2-lite-v1:0`) for all three agents, Python 3.14, Strands built from harness-sdk commit `95477761` with `a2a-sdk` 1.3.1. Each timing is a single run on "Curling": the local runs in Docker on one laptop, the AgentCore run called from the same laptop with the agents on the `PYTHON_3_13` runtime, before the move to 3.14. The model's searches and verdicts vary between runs, so the times and round counts will too.
 
 The strategy for porting an ADK multi-agent loop to Strands on Bedrock was validated with an incremental step by step approach.
 
