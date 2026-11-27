@@ -7,6 +7,7 @@ as one Strands graph over three remote A2A agents.
 The pass edge from the researcher hands the research itself to the builder;
 the builder runs once the judge passes, or never if every round fails.
 """
+
 import json
 import os
 import sys
@@ -40,7 +41,7 @@ def verdict(state) -> str:
         return "none"
     text = str(node.result).strip()
     try:
-        return json.loads(text[text.index("{"): text.rindex("}") + 1]).get("status", "fail")
+        return json.loads(text[text.index("{") : text.rindex("}") + 1]).get("status", "fail")
     except ValueError:
         return "pass" if '"status": "pass"' in text or '"status":"pass"' in text else "fail"
 

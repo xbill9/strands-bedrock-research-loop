@@ -1,4 +1,5 @@
 """Content builder: same instruction as the ADK content builder."""
+
 from strands import Agent
 
 from common import model, serve

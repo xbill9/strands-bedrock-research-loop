@@ -1,9 +1,10 @@
 # Strands + Bedrock port of the ADK research -> judge -> course loop.
-.PHONY: all help local down test deploy url destroy clean
+.PHONY: all help lint local down test deploy url destroy clean
 
 all: help
 
 help:
+	@echo "make lint      ruff lint and format check (offline)"
 	@echo "make local     run everything in Docker; UI at http://localhost:8000"
 	@echo "make down      stop the local containers"
 	@echo "make test      fail-path check: a judge that always fails, loop stops after 3 rounds (calls Bedrock)"
@@ -11,6 +12,11 @@ help:
 	@echo "make url       print the public URL"
 	@echo "make destroy   delete everything make deploy created"
 	@echo "make clean     remove build output and caches"
+
+lint:
+	ruff check .
+	ruff format --check .
+	@echo "lint OK"
 
 # Containers get your current short-lived AWS session; rerun `make local` when it expires.
 local:

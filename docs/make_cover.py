@@ -6,6 +6,7 @@ Center), each named by a hash of its bytes.
 
     python3 docs/make_cover.py docs
 """
+
 import hashlib
 import io
 import math
@@ -24,8 +25,11 @@ ORANGE = (217, 89, 38)
 
 def arrow_head(d, tip, angle, size, fill):
     a1, a2 = angle + math.radians(150), angle - math.radians(150)
-    pts = [tip, (tip[0] + size * math.cos(a1), tip[1] + size * math.sin(a1)),
-           (tip[0] + size * math.cos(a2), tip[1] + size * math.sin(a2))]
+    pts = [
+        tip,
+        (tip[0] + size * math.cos(a1), tip[1] + size * math.sin(a1)),
+        (tip[0] + size * math.cos(a2), tip[1] + size * math.sin(a2)),
+    ]
     d.polygon(pts, fill=fill)
 
 
@@ -90,7 +94,9 @@ def draw(w, h):
         c = BLUE if i == 0 else MUTED
         d.rounded_rectangle([bx - bw + 18 * u, y, bx - 18 * u - (30 * u if i % 2 else 0), y + 9 * u], 4 * u, fill=c)
         c = ORANGE if i == 2 else MUTED
-        d.rounded_rectangle([bx + 18 * u, y + 4 * u, bx + bw - 18 * u - (30 * u if i % 2 == 0 else 0), y + 13 * u], 4 * u, fill=c)
+        d.rounded_rectangle(
+            [bx + 18 * u, y + 4 * u, bx + bw - 18 * u - (30 * u if i % 2 == 0 else 0), y + 13 * u], 4 * u, fill=c
+        )
 
     return img.resize((w, h), Image.LANCZOS)
 

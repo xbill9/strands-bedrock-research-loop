@@ -3,12 +3,13 @@
 Serve it on 8012 and point the orchestrator's JUDGE_URL at it: the researcher should
 run MAX_ROUNDS times, the judge MAX_ROUNDS times, and the content builder never.
 """
+
 import sys
 
 sys.path.insert(0, "/app/agents")
-from strands import Agent  # noqa: E402
+from strands import Agent
 
-from common import model, serve  # noqa: E402
+from common import model, serve
 
 stub = Agent(
     name="judge",

@@ -27,10 +27,7 @@ _SIGNED = {"host", "content-type", SESSION_HEADER.lower()}
 
 def runtime_url(runtime_arn: str, region: str) -> str:
     """Public A2A base URL for a runtime: the ARN is percent-encoded whole."""
-    return (
-        f"https://bedrock-agentcore.{region}.amazonaws.com"
-        f"/runtimes/{quote(runtime_arn, safe='')}/invocations/"
-    )
+    return f"https://bedrock-agentcore.{region}.amazonaws.com/runtimes/{quote(runtime_arn, safe='')}/invocations/"
 
 
 def new_session_id() -> str:

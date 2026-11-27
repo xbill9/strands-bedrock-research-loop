@@ -4,6 +4,7 @@ Strands does not handle Bedrock server-side tools (it tries to run `nova_groundi
 as a local tool), so grounding runs inside an ordinary Strands tool that calls
 Converse directly and returns the text with its cited URLs.
 """
+
 import logging
 import time
 

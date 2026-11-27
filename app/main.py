@@ -3,6 +3,7 @@
 Same protocol as the ADK app: POST /api/chat_stream returns NDJSON lines,
 {"type": "progress", ...} while the graph runs and one {"type": "result", ...}.
 """
+
 import json
 import logging
 import os
@@ -14,7 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "agents"))
-from orchestrator import build_graph, verdict  # noqa: E402
+from orchestrator import build_graph, verdict
 
 logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("app")
@@ -56,7 +57,9 @@ async def chat_stream(request: SimpleChatRequest):
                     node = ev["node_id"]
                     if node == "researcher":
                         rounds += 1
-                    yield line("progress", START.get(node, node) + (f" (round {rounds})" if node != "content_builder" else ""))
+                    yield line(
+                        "progress", START.get(node, node) + (f" (round {rounds})" if node != "content_builder" else "")
+                    )
                 elif kind == "multiagent_node_stop" and ev.get("node_id") == "judge":
                     v = verdict(graph.state)
                     yield line("progress", f"⚖️ Judge verdict: {v}")

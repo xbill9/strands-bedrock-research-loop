@@ -1,4 +1,5 @@
 """Shared pieces: the Bedrock model and the A2A server wrapper."""
+
 import os
 
 from strands import Agent
