@@ -1,0 +1,7 @@
+devto-aws = https://dev.to/aws-builders/porting-an-adk-research-and-judge-loop-to-strands-on-bedrock-agentcore-with-a2a-1x-209j
+medium = PENDING
+builder = PENDING
+substack = PENDING
+linkedin-article = PENDING
+linkedin = PENDING
+repo = https://github.com/xbill9/strands-bedrock-research-loop

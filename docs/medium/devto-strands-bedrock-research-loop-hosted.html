@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc 3.11" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Porting an ADK Research and Judge Loop to Strands on Bedrock AgentCore, With A2A 1.x</title>
+  <meta name="description" content="A three-agent researcher, judge and course builder moved from Google ADK to Strands Agents on Amazon Bedrock: Nova Web Grounding for search, a Strands graph for the loop, AgentCore Runtime for the agents, ECS Express Mode for the web app, and A2A 1.x from an unmerged Strands pull request." />
+  <style>
+    /* Default styles provided by pandoc.
+    ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+    */
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      white-space: pre-wrap;
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid #1a1a1a;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: 1.5em;}
+    div.column{flex: auto;}
+    @media screen {
+    div.columns{gap: min(4vw, 1.5em);}
+    div.column{overflow-x: auto;}
+    }
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <style>
+    body{font-family:-apple-system,'Segoe UI',Roboto,'Liberation Sans',Arial,sans-serif;
+         font-size:18px;line-height:1.58;max-width:42em;color:#242424;}
+    h1,h2,h3,h4{font-weight:700;line-height:1.25;margin-top:1.8em;}
+    h4{font-size:1.25em;}
+    img{max-width:100%;height:auto;display:block;margin:1.6em 0;}
+    pre{background:#f7f7f7;border:1px solid #e6e6e6;border-radius:4px;
+        padding:12px 14px;overflow-x:auto;font-size:14px;line-height:1.45;}
+    code{font-family:'Liberation Mono',Menlo,Consolas,monospace;}
+    :not(pre)>code{background:#f2f2f2;padding:1px 5px;border-radius:3px;font-size:.9em;}
+    blockquote{border-left:3px solid #ddd;margin-left:0;padding-left:1em;color:#555;}
+    hr{border:0;border-top:1px solid #e6e6e6;margin:2.4em 0;}
+  </style>
+</head>
+<body>
+<p>This article provides a step by step guide to porting a Google ADK
+multi-agent system to Strands Agents on Amazon Bedrock. A researcher
+searches the web, a judge passes or fails the research for up to three
+rounds, and a content builder turns the approved research into a course.
+Each agent is its own A2A service on Amazon Bedrock AgentCore Runtime,
+and the original web app runs unchanged on Amazon ECS Express Mode.</p>
+<figure><img src="https://raw.githubusercontent.com/xbill9/strands-bedrock-research-loop/main/docs/medium/img/devto-cover.b0750701.jpg" alt="Porting an ADK Research and Judge Loop to Strands on Bedrock AgentCore, With A2A 1.x" /></figure>
+<p>Repository: <a
+href="https://github.com/xbill9/strands-bedrock-research-loop">https://github.com/xbill9/strands-bedrock-research-loop</a></p>
+<hr />
+<h4 id="what-is-being-ported">What Is Being Ported?</h4>
+<p>The source is the course creator in <a
+href="https://github.com/xbill9/multi-agent-loop">multi-agent-loop</a>,
+an update of Google's ADK 2.0 and A2A codelab. Four ADK services: a
+researcher with <code>google_search</code>, a judge with a Pydantic
+output schema, a content builder, and an orchestrator that wires them
+together with <code>SequentialAgent</code> and
+<code>LoopAgent</code>.</p>
+<p>The port keeps the prompts word for word, keeps the judge's
+<code>JudgeFeedback</code> schema, keeps the three-round limit, and
+keeps the web app's frontend file for file. Everything underneath
+changes:</p>
+<p><img src="https://raw.githubusercontent.com/xbill9/strands-bedrock-research-loop/main/docs/medium/img/devto-strands-bedrock-research-loop-table-1.png"
+alt="Table: ADK on Google Cloud, Strands on AWS" /></p>
+<hr />
+<h4 id="at-this-point-you-should-have">At This Point You Should
+Have</h4>
+<ul>
+<li>An AWS account with Amazon Bedrock access to Amazon Nova 2 Lite in
+us-east-1.</li>
+<li>The AWS CLI signed in (<code>aws login</code> works; the containers
+get its short-lived session).</li>
+<li>Docker.</li>
+<li>Python 3 with <code>pip</code>, to build the AgentCore code
+package.</li>
+<li><code>make</code>. The repository wraps every step below in one
+target.</li>
+</ul>
+<hr />
+<h4 id="why-strands-from-a-pull-request">Why Strands From a Pull
+Request?</h4>
+<p>The ADK version runs on <code>a2a-sdk</code> 1.x. Released Strands
+pins the 0.3 line:</p>
+<pre><code>1.67.0 2026-11-25 [&#39;a2a-sdk&lt;0.4.0,&gt;=0.3.0; extra == &quot;a2a&quot;&#39;]
+a2a-sdk 0.3.26 2026-04-09
+a2a-sdk 1.0.0 2026-04-20
+a2a-sdk 1.3.1 2026-11-17</code></pre>
+<p><code>a2a-sdk</code> 1.0 replaced the Pydantic types with protobuf
+types, so <code>TextPart</code>, <code>DataPart</code> and
+<code>FilePart</code> became one <code>Part</code>, and the message
+method became <code>SendMessage</code>. Strands has the migration
+written in <a
+href="https://github.com/strands-agents/harness-sdk/pull/3923">harness-sdk
+PR #3923</a>, open since 2026-08-21. This port runs that pull request at
+a pinned commit:</p>
+<pre><code>PR 3923 OPEN opened 2026-08-21T17:34:58Z head 95477761ec3837f68ddf540bf5e766cf431fcaf1</code></pre>
+<hr />
+<h4 id="step-1--build-strands-from-the-pull-request">Step 1 — Build
+Strands From the Pull Request</h4>
+<p>One base image carries Strands from the pinned commit and
+<code>a2a-sdk</code> 1.3.1. The version is set by hand because the build
+reads it from git tags the fork does not have.</p>
+<pre class="dockerfile"><code>FROM python:3.14-slim
+RUN apt-get update &amp;&amp; apt-get install -y --no-install-recommends git &amp;&amp; rm -rf /var/lib/apt/lists/*
+ARG STRANDS_SHA=95477761ec3837f68ddf540bf5e766cf431fcaf1
+ENV SETUPTOOLS_SCM_PRETEND_VERSION_FOR_STRANDS_AGENTS=1.66.0+pr3923 \
+    SETUPTOOLS_SCM_PRETEND_VERSION=1.66.0+pr3923 \
+    PYTHONUNBUFFERED=1
+RUN pip install --no-cache-dir \
+      &quot;strands-agents[a2a] @ git+https://github.com/waitasecant/harness-sdk@${STRANDS_SHA}#subdirectory=strands-py&quot; \
+      &quot;a2a-sdk[http-server]&gt;=1.3.1,&lt;2&quot; uvicorn fastapi boto3</code></pre>
+<p>What the image holds:</p>
+<pre><code>python 3.14.10
+strands-agents 1.66.0+pr3923
+a2a-sdk 1.3.1
+boto3 1.44.12
+fastapi 0.165.0
+uvicorn 0.54.0</code></pre>
+<hr />
+<h4 id="step-2--port-the-judge-same-prompt-same-schema">Step 2 — Port
+the Judge: Same Prompt, Same Schema</h4>
+<p>The judge moves over with one renamed argument. ADK's
+<code>instruction</code> is Strands' <code>system_prompt</code>, and
+ADK's <code>output_schema</code> is Strands'
+<code>structured_output_model</code>. The Pydantic class is copied as
+is.</p>
+<pre class="python"><code>class JudgeFeedback(BaseModel):
+    &quot;&quot;&quot;Structured feedback from the Judge agent.&quot;&quot;&quot;
+ 
+    status: Literal[&quot;pass&quot;, &quot;fail&quot;] = Field(
+        description=&quot;Whether the research is sufficient (&#39;pass&#39;) or needs more work (&#39;fail&#39;).&quot;
+    )
+    feedback: str = Field(
+        description=&quot;Detailed feedback on what is missing or needs clarification if status is &#39;fail&#39;. If &#39;pass&#39;, a brief confirmation.&quot;
+    )
+ 
+ 
+judge = Agent(
+    name=&quot;judge&quot;,
+    model=model(),
+    description=&quot;Evaluates research findings for completeness and accuracy.&quot;,
+    system_prompt=&quot;&quot;&quot;
+    You are a strict editor and fact-checker.
+    ...
+    &quot;&quot;&quot;,
+    structured_output_model=JudgeFeedback,
+    callback_handler=None,
+)</code></pre>
+<p>The judge's reply text is the JSON of that object, so the verdict
+crosses A2A as plain text and the orchestrator parses
+<code>status</code> out of it, the same way ADK's
+<code>EscalationChecker</code> did.</p>
+<hr />
+<h4 id="step-3--replace-google_search-with-nova-web-grounding">Step 3 —
+Replace google_search With Nova Web Grounding</h4>
+<p>Amazon Nova has a built-in web search tool,
+<code>nova_grounding</code>, turned on with a <code>systemTool</code>
+entry in the Converse request. Nova runs the search on the server side
+and returns the answer with citations:</p>
+<pre><code>secs 4.8 stop end_turn usage {&#39;inputTokens&#39;: 142, &#39;outputTokens&#39;: 177, &#39;totalTokens&#39;: 319}
+[&#39;toolUse&#39;] {&quot;toolUse&quot;: {&quot;toolUseId&quot;: &quot;...&quot;, &quot;name&quot;: &quot;nova_grounding&quot;, &quot;input&quot;: {&quot;query&quot;: &quot;AWS Nitro Sandboxes announcement November 2026&quot;}, &quot;type&quot;: &quot;server_tool_use&quot;}}
+[&#39;toolResult&#39;] {&quot;toolResult&quot;: {&quot;toolUseId&quot;: &quot;...&quot;, &quot;content&quot;: [{&quot;text&quot;: &quot;[HIDDEN]&quot;}], &quot;status&quot;: &quot;success&quot;, &quot;type&quot;: &quot;nova_grounding_result&quot;}}
+[&#39;text&#39;] {&quot;text&quot;: &quot;On November 9, 2026, AWS announced ...&quot;}
+[&#39;citationsContent&#39;] {&quot;citationsContent&quot;: {&quot;citations&quot;: [{&quot;location&quot;: {&quot;web&quot;: {&quot;url&quot;: &quot;https://aws.amazon.com/about-aws/whats-new/2026/11/nitro-sandboxes-eks-ecs-ec2/&quot;, ...</code></pre>
+<p>The researcher wraps that call in an ordinary Strands tool, which
+returns the grounded text and a list of the cited URLs:</p>
+<pre class="python"><code>@tool
+def web_search(query: str) -&gt; str:
+    &quot;&quot;&quot;Search the web and return a grounded answer with its source URLs.
+ 
+    Args:
+        query: What to look up.
+    &quot;&quot;&quot;
+    resp = _bedrock.converse(
+        modelId=MODEL_ID,
+        messages=[{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: [{&quot;text&quot;: query}]}],
+        toolConfig={&quot;tools&quot;: [{&quot;systemTool&quot;: {&quot;name&quot;: &quot;nova_grounding&quot;}}]},
+    )
+    text, urls = [], []
+    for block in resp[&quot;output&quot;][&quot;message&quot;][&quot;content&quot;]:
+        if &quot;text&quot; in block:
+            text.append(block[&quot;text&quot;])
+        for c in block.get(&quot;citationsContent&quot;, {}).get(&quot;citations&quot;, []):
+            url = c.get(&quot;location&quot;, {}).get(&quot;web&quot;, {}).get(&quot;url&quot;)
+            if url and url not in urls:
+                urls.append(url)
+    return &quot;&quot;.join(text) + &quot;\n\nSources:\n&quot; + &quot;\n&quot;.join(f&quot;- {u}&quot; for u in urls)</code></pre>
+<hr />
+<h4
+id="mag_right-tip-strands-runs-bedrock-server-side-tools-as-local-tools">🔎
+Tip: Strands Runs Bedrock Server-Side Tools as Local Tools</h4>
+<p>Passing <code>nova_grounding</code> straight to a Strands agent
+through <code>BedrockModel(additional_args={"toolConfig": ...})</code>
+fails. Strands sees the <code>toolUse</code> block, changes the stop
+reason, and looks for a local tool of that name. The model keeps
+searching, and Strands then sends the citations back in a shape Bedrock
+refuses:</p>
+<pre><code>python 3.14.10
+WARNING:strands.event_loop.streaming:original_stop_reason=&lt;end_turn&gt;, new_stop_reason=&lt;tool_use&gt; | overriding stop reason due to toolUse blocks in response
+ERROR:strands.tools.executors._executor:tool_name=&lt;nova_grounding&gt;, available_tools=&lt;[]&gt; | tool not found in registry
+ERROR:strands.tools.executors._executor:tool_name=&lt;nova_grounding&gt;, available_tools=&lt;[]&gt; | tool not found in registry
+ERROR:strands.tools.executors._executor:tool_name=&lt;nova_grounding&gt;, available_tools=&lt;[]&gt; | tool not found in registry
+ERROR:strands.tools.executors._executor:tool_name=&lt;nova_grounding&gt;, available_tools=&lt;[]&gt; | tool not found in registry
+botocore.errorfactory.ValidationException: An error occurred (ValidationException) when calling the ConverseStream operation: This model doesn&#39;t support the citationsContent.content field for assistant messages. Remove citationsContent.content and try again.</code></pre>
+<p>Strands' pull request for Bedrock system tools (<a
+href="https://github.com/strands-agents/harness-sdk/pull/1318">#1318</a>)
+was closed on 2026-07-28 with the comment "Closing stale PR". The
+<code>@tool</code> wrapper in Step 3 keeps the server-side call inside
+one Converse request, where Strands never sees it.</p>
+<hr />
+<h4 id="step-4--port-the-content-builder-and-give-it-room">Step 4 — Port
+the Content Builder and Give It Room</h4>
+<p>The content builder is a prompt and a model, so it ports in a few
+lines. One setting matters: a whole course does not fit in Nova 2 Lite's
+default output limit. The same research, the same prompt, with and
+without an explicit limit:</p>
+<pre><code>python 3.14.10 | model us.amazon.nova-2-lite-v1:0
+default limit: MaxTokensReachedException: Model stopped generating due to maximum token limit. ...
+max_tokens=10000: stop=end_turn output_tokens=2313 secs=13.1</code></pre>
+<p>Every agent's model gets the explicit limit:</p>
+<pre class="python"><code>MAX_TOKENS = int(os.environ.get(&quot;MAX_TOKENS&quot;, &quot;10000&quot;))
+ 
+ 
+def model() -&gt; BedrockModel:
+    return BedrockModel(model_id=MODEL_ID, region_name=REGION, max_tokens=MAX_TOKENS)</code></pre>
+<hr />
+<h4 id="step-5--rebuild-the-loop-as-a-strands-graph">Step 5 — Rebuild
+the Loop as a Strands Graph</h4>
+<p>ADK expresses the loop with three orchestration agents. Strands
+expresses it as one graph with conditional edges:</p>
+<pre class="python"><code>def build_graph():
+    b = GraphBuilder()
+    b.add_node(remote(&quot;researcher&quot;, &quot;http://localhost:8001/&quot;), &quot;researcher&quot;)
+    b.add_node(remote(&quot;judge&quot;, &quot;http://localhost:8002/&quot;), &quot;judge&quot;)
+    b.add_node(remote(&quot;content_builder&quot;, &quot;http://localhost:8003/&quot;), &quot;content_builder&quot;)
+    b.add_edge(&quot;researcher&quot;, &quot;judge&quot;)
+    b.add_edge(&quot;judge&quot;, &quot;researcher&quot;, condition=failed)
+    b.add_edge(&quot;judge&quot;, &quot;content_builder&quot;, condition=passed)
+    b.add_edge(&quot;researcher&quot;, &quot;content_builder&quot;, condition=passed)
+    b.set_entry_point(&quot;researcher&quot;)
+    b.set_max_node_executions(2 * MAX_ROUNDS + 1)
+    b.reset_on_revisit(True)
+    return b.build()</code></pre>
+<p>Each remote agent is a Strands <code>A2AAgent</code>, which is a
+graph node like any local agent. A node's input is the original task
+plus the output of every finished upstream node whose edge condition
+holds, so on a fail the researcher receives the judge's feedback, and on
+a pass the content builder receives both the research and the verdict.
+The extra <code>researcher → content_builder</code> edge is what hands
+it the research.</p>
+<hr />
+<h4 id="mag_right-tip-cap-the-rounds-in-the-edge-condition">🔎 Tip: Cap
+the Rounds in the Edge Condition</h4>
+<p><code>set_max_node_executions</code> counts every node run, and when
+the graph reaches it the run ends as <code>FAILED</code>. ADK's
+<code>LoopAgent</code> ends cleanly after its last round. To match it,
+the fail edge counts the judge's runs itself:</p>
+<pre class="python"><code>def failed(state) -&gt; bool:
+    &quot;&quot;&quot;Loop back only while rounds remain: ADK&#39;s LoopAgent stops after max_iterations.&quot;&quot;&quot;
+    return verdict(state) == &quot;fail&quot; and judge_runs(state) &lt; MAX_ROUNDS</code></pre>
+<p>After the third fail, no edge out of the judge holds, and the graph
+completes with no course.</p>
+<hr />
+<h4 id="step-6--run-it-locally">Step 6 — Run It Locally</h4>
+<p><code>make local</code> builds both images, exports the AWS session
+for the containers, and starts the three agents and the web app with
+Docker Compose:</p>
+<pre class="bash"><code>make local</code></pre>
+<p>One run of the orchestrator on "Curling":</p>
+<pre><code>status=Status.COMPLETED total_s=16.4 order=[&#39;researcher&#39;, &#39;judge&#39;, &#39;content_builder&#39;]
+  researcher          6.3 s
+  judge               1.1 s
+  content_builder     8.9 s
+judge_verdict=pass</code></pre>
+<p>The web app at <code>http://localhost:8000</code> is the ADK frontend
+with a new backend. It runs the graph in process and turns the graph's
+node start and stop events into the progress lines the frontend already
+reads:</p>
+<pre><code>progress 🔍 Researcher is gathering information... (round 1)
+progress ⚖️ Judge is evaluating findings... (round 1)
+progress ⚖️ Judge verdict: pass
+progress ✍️ Content Builder is writing the course...
+result # Comprehensive Curling Course  ## Introduction to Curling ...</code></pre>
+<hr />
+<h4 id="step-7--test-the-fail-path">Step 7 — Test the Fail Path</h4>
+<p>A judge that passes everything leaves the loop untested.
+<code>tests/fail_judge.py</code> is a stand-in judge that fails every
+submission, and <code>make test</code> points the orchestrator at
+it:</p>
+<pre class="bash"><code>make test
+status=Status.COMPLETED total_s=31.2 order=[&#39;researcher&#39;, &#39;judge&#39;, &#39;researcher&#39;, &#39;judge&#39;, &#39;researcher&#39;, &#39;judge&#39;]
+  researcher          7.2 s
+  judge               0.7 s
+  researcher         12.6 s
+  judge               0.7 s
+  researcher          9.4 s
+  judge               0.5 s
+judge_verdict=fail
+ 
+(no course: the judge never passed the research)</code></pre>
+<p>Three rounds, a clean stop, and no course. The researcher's searches
+follow the judge's feedback, which asked for more detail on the
+rules:</p>
+<pre><code>INFO:researcher:web_search query=&#39;Curling&#39; sources=6 secs=3.8
+INFO:researcher:web_search query=&#39;curling rules detailed explanation&#39; sources=5 secs=3.7
+INFO:researcher:web_search query=&#39;curling rules detailed explanation&#39; sources=5 secs=6.1</code></pre>
+<hr />
+<h4 id="step-8--serve-each-agent-on-agentcore-runtime">Step 8 — Serve
+Each Agent on AgentCore Runtime</h4>
+<p>AgentCore's A2A contract is a server on port 9000, A2A at
+<code>/</code>, and a <code>/ping</code> health check. The Strands A2A
+server covers the first two; one route adds the third:</p>
+<pre class="python"><code>on_agentcore = os.environ.get(&quot;ON_AGENTCORE&quot;) == &quot;1&quot;
+port = 9000 if on_agentcore else port
+public_url = os.environ.get(&quot;PUBLIC_URL&quot;, f&quot;http://localhost:{port}/&quot;)
+server = A2AServer(agent=agent, host=&quot;0.0.0.0&quot;, port=port, http_url=public_url, serve_at_root=True)
+app = server.to_fastapi_app()
+ 
+@app.get(&quot;/ping&quot;)
+def ping():
+    return {&quot;status&quot;: &quot;Healthy&quot;}</code></pre>
+<p>AgentCore runs ARM64. <code>infra/build_zip.sh</code> builds the
+Strands wheel from the pinned commit and installs everything for
+<code>manylinux aarch64</code> and Python 3.14
+(<code>PYTHON_3_14</code>) into one code package, so no ARM64 Docker
+build is needed. <code>infra/deploy_agents.sh</code> uploads it and
+creates three runtimes with <code>serverProtocol: A2A</code> and IAM
+inbound auth. What AgentCore reports for them:</p>
+<pre><code>srl_researcher  READY   V2  PYTHON_3_14 A2A-Version
+srl_judge   READY   V2  PYTHON_3_14 A2A-Version
+srl_content_builder READY   V2  PYTHON_3_14 A2A-Version</code></pre>
+<p>The agent card must advertise the runtime's own invocation URL,
+because the A2A client sends its messages to the URL in the card. That
+URL contains the runtime ARN, so each runtime is created first and then
+updated with <code>PUBLIC_URL</code> set.</p>
+<hr />
+<h4 id="mag_right-tip-allowlist-the-a2a-version-header">🔎 Tip:
+Allowlist the A2A-Version Header</h4>
+<p>An <code>a2a-sdk</code> 1.x client sends
+<code>A2A-Version: 1.0</code> with every call, and an
+<code>a2a-sdk</code> 1.x server treats a call without that header as
+version 0.3. AgentCore passes only allowlisted request headers through
+to the runtime. With the allowlist removed from the researcher, every
+call is refused, and with it back the runtime accepts them:</p>
+<pre><code>srl_researcher-KG3wumEycS READY allowlist: None
+node_id=&lt;researcher&gt;, error=&lt;A2A version &#39;0.3&#39; is not supported by this handler. Expected version &#39;1.0&#39;.&gt; | node failed
+srl_researcher-KG3wumEycS READY allowlist: [&#39;A2A-Version&#39;]</code></pre>
+<p>The setting on each runtime:</p>
+<pre class="bash"><code>--request-header-configuration &#39;{&quot;requestHeaderAllowlist&quot;: [&quot;A2A-Version&quot;]}&#39;</code></pre>
+<p>The same loop through AgentCore, called from a laptop. This time the
+judge failed the first round and passed the second:</p>
+<pre><code>status=Status.COMPLETED total_s=34.6 order=[&#39;researcher&#39;, &#39;judge&#39;, &#39;researcher&#39;, &#39;judge&#39;, &#39;content_builder&#39;]
+  researcher          6.5 s
+  judge               6.5 s
+  researcher          7.2 s
+  judge               1.3 s
+  content_builder    13.0 s
+judge_verdict=pass</code></pre>
+<hr />
+<h4
+id="step-9--sign-the-calls-and-put-the-web-app-on-ecs-express-mode">Step
+9 — Sign the Calls and Put the Web App on ECS Express Mode</h4>
+<p>Every call to an AgentCore runtime carries a SigV4 signature. The
+orchestrator reuses the signer from <a
+href="https://dev.to/aws-builders/strands-to-strands-over-a2a-on-bedrock-agentcore-with-iam-as-the-only-credential-19hp">Strands
+to Strands over A2A on Bedrock AgentCore</a> and hands it to
+<code>A2AAgent</code> as its HTTP client:</p>
+<pre class="python"><code>region = arn.split(&quot;:&quot;)[3]
+http, _ = signed_client(boto3.Session(region_name=region), region, timeout=300.0)
+return A2AAgent(endpoint=runtime_url(arn, region), name=name, client_config=ClientConfig(httpx_client=http))</code></pre>
+<p><code>infra/deploy_ui.sh</code> pushes the web app image to Amazon
+ECR and runs it on ECS Express Mode. The task role may call
+<code>InvokeAgentRuntime</code> and <code>GetAgentCard</code> on the
+three runtimes and nothing else. Express Mode prints an HTTPS endpoint,
+and the whole deployment is one command:</p>
+<pre class="bash"><code>make deploy
+make url
+=== 3/4 ECS Express Mode service ===
+=== 4/4 endpoint ===
+https://sr-1ba486a6fd3b4b38aaa010d72429617c.ecs.us-east-1.on.aws</code></pre>
+<p>One course requested through that endpoint, as the browser sees the
+stream:</p>
+<pre><code>progress 🔍 Researcher is gathering information... (round 1)
+progress ⚖️ Judge is evaluating findings... (round 1)
+progress ⚖️ Judge verdict: fail
+progress 🔍 Researcher is gathering information... (round 2)
+progress ⚖️ Judge is evaluating findings... (round 2)
+progress ⚖️ Judge verdict: pass
+progress ✍️ Content Builder is writing the course...
+result # Comprehensive Course: Mastering the Sport of Curling ...</code></pre>
+<hr />
+<h4 id="mag_right-tip-a-remote-failure-arrives-as-a-reply">🔎 Tip: A
+Remote Failure Arrives as a Reply</h4>
+<p>When a remote agent fails, <code>A2AAgent</code> returns the text
+<code>Agent execution failed</code> as an ordinary reply, and the graph
+reports success. A content builder started with
+<code>MAX_TOKENS=200</code> fails on its side, and the graph still
+completes; only the orchestrator's own check on that text reports
+it:</p>
+<pre><code>content builder started with MAX_TOKENS=200
+status=Status.COMPLETED total_s=9.2 order=[&#39;researcher&#39;, &#39;judge&#39;, &#39;content_builder&#39;]
+  researcher          6.6 s
+  judge               1.1 s
+  content_builder     1.5 s
+judge_verdict=pass
+content_builder FAILED on the remote side</code></pre>
+<p>The content builder's own log holds the cause,
+<code>raise MaxTokensReachedException(</code>. The web app makes the
+same check and shows an error.</p>
+<hr />
+<h4 id="compare-and-contrast-adk-or-strands">Compare and Contrast: ADK
+or Strands?</h4>
+<p><img src="https://raw.githubusercontent.com/xbill9/strands-bedrock-research-loop/main/docs/medium/img/devto-strands-bedrock-research-loop-table-2.png"
+alt="Table: ADK 2, Strands (PR #3923)" /></p>
+<hr />
+<h4 id="so-which-one">So, Which One?</h4>
+<p>🥇 For a loop of remote agents, the Strands graph says more in less
+code: three nodes and four edges replace three orchestration agents, and
+the routing is plain Python. 🥈 ADK's <code>LoopAgent</code> is the
+shorter route when the round limit is all the logic there is. On AWS
+today, Strands with A2A 1.x means running an unmerged pull request; the
+released Strands with <code>a2a-sdk</code> 0.3 is the choice for
+anything long-lived.</p>
+<hr />
+<h4 id="teardown">Teardown</h4>
+<p>The web app is public with no sign-in, and every course is billed to
+the account. One command removes the ECS service, the three runtimes,
+the ECR repository, the code bucket and both IAM roles:</p>
+<pre class="bash"><code>make destroy
+deleted ECS service srl-web
+deleted runtime srl_researcher-KG3wumEycS
+deleted runtime srl_judge-BGS7R9CY4i
+deleted runtime srl_content_builder-3ifzo86lPV
+deleted ECR repo srl-web
+deleted code bucket
+deleted role srl-web-task
+deleted role srl-agentcore-exec</code></pre>
+<hr />
+<h4 id="summary">Summary</h4>
+<p>The goal of this article was to port an ADK research, judge and
+course loop to Strands on Amazon Bedrock. The key to the solution was a
+Strands graph over three A2A agents on AgentCore Runtime, with Nova Web
+Grounding standing in for Google Search. The results were:</p>
+<ul>
+<li>🟢 The judge's prompt and Pydantic schema carried over unchanged,
+and its verdict crossed A2A as JSON text.</li>
+<li>🟢 One graph replaced <code>SequentialAgent</code>,
+<code>LoopAgent</code> and the escalation agent; the fail path ran three
+rounds in 31.2 s and stopped with no course.</li>
+<li>🟢 Through AgentCore Runtime the loop took 34.6 s for two rounds and
+a course, and the public web app ran a two-round course end to end.</li>
+<li>❌ Strands treats Bedrock's <code>nova_grounding</code> as a missing
+local tool; it works inside a <code>@tool</code> that calls
+Converse.</li>
+<li>❌ AgentCore drops the <code>A2A-Version</code> header unless it is
+allowlisted, and <code>a2a-sdk</code> 1.x then refuses every call as
+version 0.3.</li>
+<li>⚠️ A2A 1.x in Strands comes from an unmerged pull request, and a
+failed remote agent comes back as a successful reply.</li>
+</ul>
+<p>Scope: one AWS account in us-east-1 on 2026-11-27, Amazon Nova 2 Lite
+(<code>us.amazon.nova-2-lite-v1:0</code>) for all three agents, Python
+3.14 everywhere (3.14.10 in the containers, <code>PYTHON_3_14</code> on
+AgentCore, platform V2), Strands built from harness-sdk commit
+<code>95477761</code> with <code>a2a-sdk</code> 1.3.1. Each timing is a
+single run on "Curling": the local runs in Docker on one laptop, the
+AgentCore run called from the same laptop. The model's searches and
+verdicts vary between runs, so the times and round counts will too.</p>
+<p>The strategy for porting an ADK multi-agent loop to Strands on
+Bedrock was validated with an incremental step by step approach.</p>
+<hr />
+<h4 id="references">References</h4>
+<ul>
+<li><a
+href="https://github.com/xbill9/strands-bedrock-research-loop">strands-bedrock-research-loop</a>:
+the code in this article</li>
+<li><a
+href="https://github.com/xbill9/multi-agent-loop">multi-agent-loop</a>:
+the ADK original</li>
+<li><a
+href="https://github.com/strands-agents/harness-sdk/pull/3923">Strands
+A2A 1.x migration, harness-sdk PR #3923</a></li>
+<li><a
+href="https://github.com/strands-agents/harness-sdk/pull/1318">Bedrock
+system tools for Strands, harness-sdk PR #1318</a></li>
+<li><a
+href="https://docs.aws.amazon.com/nova/latest/userguide/grounding.html">Amazon
+Nova Web Grounding</a></li>
+<li><a
+href="https://dev.to/aws-builders/strands-to-strands-over-a2a-on-bedrock-agentcore-with-iam-as-the-only-credential-19hp">Strands
+to Strands over A2A on Bedrock AgentCore, With IAM as the Only
+Credential</a></li>
+</ul>
+</body>
+</html>
