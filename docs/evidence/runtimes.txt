@@ -1,0 +1,3 @@
+srl_researcher	READY	V2	PYTHON_3_14	A2A-Version
+srl_judge	READY	V2	PYTHON_3_14	A2A-Version
+srl_content_builder	READY	V2	PYTHON_3_14	A2A-Version

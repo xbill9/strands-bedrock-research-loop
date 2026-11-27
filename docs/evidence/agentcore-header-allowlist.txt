@@ -1,0 +1,4 @@
+Fri Nov 27 08:38:37 PM UTC 2026
+srl_researcher-KG3wumEycS READY allowlist: None
+node_id=<researcher>, error=<A2A version '0.3' is not supported by this handler. Expected version '1.0'.> | node failed
+srl_researcher-KG3wumEycS READY allowlist: ['A2A-Version']

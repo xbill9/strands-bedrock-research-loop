@@ -1,9 +1,9 @@
-# Output of `make destroy`, captured verbatim from the terminal on 2026-11-27 (us-east-1).
+Fri Nov 27 08:47:20 PM UTC 2026
 infra/destroy.sh
 deleted ECS service srl-web
-deleted runtime srl_researcher-1ZTMmgFFlM
-deleted runtime srl_judge-QR7eHH2NKG
-deleted runtime srl_content_builder-Gfmn1D3k1l
+deleted runtime srl_researcher-KG3wumEycS
+deleted runtime srl_judge-BGS7R9CY4i
+deleted runtime srl_content_builder-3ifzo86lPV
 deleted ECR repo srl-web
 deleted code bucket
 deleted role srl-web-task

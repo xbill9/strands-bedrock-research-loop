@@ -1,0 +1,9 @@
+Fri Nov 27 08:47:02 PM UTC 2026
+content builder started with MAX_TOKENS=200
+status=Status.COMPLETED total_s=9.2 order=['researcher', 'judge', 'content_builder']
+  researcher          6.6 s
+  judge               1.1 s
+  content_builder     1.5 s
+judge_verdict=pass
+content_builder FAILED on the remote side
+    raise MaxTokensReachedException(

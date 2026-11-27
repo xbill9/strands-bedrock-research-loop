@@ -1,0 +1,25 @@
+Fri Nov 27 08:21:46 PM UTC 2026
+infra/build_zip.sh
+-rw-rw-r-- 1 xbill xbill 32517195 Nov 27 15:22 /home/xbill/strands-bedrock-research-loop/build/agents.zip
+infra/deploy_agents.sh
+=== 1/4 code bucket and zip ===
+=== 2/4 execution role: Nova 2 Lite and logs only ===
+=== 3/4 runtimes ===
+srl_researcher-KG3wumEycS READY
+RESEARCHER_ARN=arn:aws:bedrock-agentcore:us-east-1:ACCOUNT_ID:runtime/srl_researcher-KG3wumEycS
+srl_judge-BGS7R9CY4i READY
+JUDGE_ARN=arn:aws:bedrock-agentcore:us-east-1:ACCOUNT_ID:runtime/srl_judge-BGS7R9CY4i
+srl_content_builder-3ifzo86lPV READY
+CONTENT_BUILDER_ARN=arn:aws:bedrock-agentcore:us-east-1:ACCOUNT_ID:runtime/srl_content_builder-3ifzo86lPV
+=== 4/4 wait for READY ===
+srl_researcher-KG3wumEycS READY
+srl_judge-BGS7R9CY4i READY
+srl_content_builder-3ifzo86lPV READY
+infra/deploy_ui.sh
+=== 1/4 ECR repository and image ===
+
+
+=== 2/4 task role: may invoke these three runtimes, nothing else ===
+=== 3/4 ECS Express Mode service ===
+=== 4/4 endpoint ===
+https://sr-1ba486a6fd3b4b38aaa010d72429617c.ecs.us-east-1.on.aws

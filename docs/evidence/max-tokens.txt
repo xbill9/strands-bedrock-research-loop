@@ -1,0 +1,4 @@
+Fri Nov 27 08:21:11 PM UTC 2026
+python 3.14.10 | model us.amazon.nova-2-lite-v1:0
+default limit: MaxTokensReachedException: Model stopped generating due to maximum token limit. The partial message has been added to the conversation history. You
+max_tokens=10000: stop=end_turn output_tokens=2313 secs=13.1

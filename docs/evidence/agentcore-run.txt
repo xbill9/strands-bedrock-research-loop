@@ -1,99 +1,24 @@
-status=Status.COMPLETED total_s=22.5 order=['researcher', 'judge', 'content_builder']
-  researcher          6.9 s
-  judge               4.4 s
-  content_builder    11.1 s
+Fri Nov 27 08:37:52 PM UTC 2026
+caller python 3.14.10
+status=Status.COMPLETED total_s=34.6 order=['researcher', 'judge', 'researcher', 'judge', 'content_builder']
+  researcher          6.5 s
+  judge               6.5 s
+  researcher          7.2 s
+  judge               1.3 s
+  content_builder    13.0 s
 judge_verdict=pass
-
-# Mastering the Sport of Curling: Strategy, Teamwork, and Technique
-
-Curling is a captivating blend of precision, strategy, and teamwork played on ice. This course module provides a comprehensive introduction to the sport, covering essential roles, gameplay mechanics, strategic thinking, and historical context. Whether you're a beginner looking to understand the basics or an aspiring player aiming to refine your skills, this module will equip you with the knowledge to appreciate and engage with curling at any level.
-
----
-
-## Understanding the Teams and Roles
-
-Curling is played by two teams of four players each. Each team member has a specific role that contributes to the overall success of the team. Understanding these roles is key to grasping how curling functions as a cooperative and strategic sport.
-
-- **Lead**  
-  The lead throws the first two stones of each end and is responsible for sweeping the third and fourth stones. This role sets the foundation for the team's strategy in each end.
-
-- **Second**  
-  The second throws the third and fourth stones and sweeps for the fifth and sixth stones. They build upon the lead’s work and help establish early positioning.
-
-- **Third / Vice-Skip**  
-  The third throws the fifth and sixth stones and serves as the primary strategist when the skip is not throwing. They act as a bridge between the skip’s overarching plan and the execution by the lead and second.
-
-- **Skip**  
-  The skip is the team captain and the chief strategist. They call the shots—deciding where to place each stone and how to sweep. The skip throws the final two stones of each end and leads the team’s tactical discussions.
-
----
-
-## Gameplay Mechanics: How a Game of Curling Works
-
-Curling is played on an ice rink with a target area known as the *house*, which consists of concentric circles. The objective is to slide granite stones on the ice and place them as close as possible to the center of the house—referred to as the *button*.
-
-### Basic Structure of a Game
-
-- **Ends**: A curling game is divided into *ends*, similar to innings in baseball. Each end consists of both teams throwing eight stones each.
-  
-- **Throwing Stones**: Players take turns delivering stones from a designated area called the *hack*. Each team member throws two stones.
-
-- **Sweeping**: After a stone is released, teammates use brooms to sweep in front of it. This action reduces friction between the stone and the ice, allowing it to travel farther and more accurately. Sweeping also helps guide the stone’s direction.
-
-- **Scoring**: At the conclusion of an end, points are awarded to the team that has the most stones closest to the button. Only stones closer to the center than the opposing team’s nearest stone count toward the score.
-
----
-
-## Strategic Elements: Winning Through Planning and Placement
-
-Curling is often described as “chess on ice” due to its emphasis on foresight, adaptability, and tactical decision-making.
-
-### Key Strategic Goals
-
-- **Placement**: The primary objective is to position your stones as close to the button as possible. This often involves setting up *guards*—stones placed to protect your position and prevent opponents from scoring easily.
-
-- **Removal**: Teams aim to *draw out* or *hit* opposing stones to eliminate their influence. This requires precise stone placement and effective sweeping.
-
-- **Control the Ice**: Advanced teams use *curved paths* (called *curves* or *weight*) to manipulate where stones end up. Understanding ice conditions and how stones react to different sweeping intensities is vital.
-
-### Tactical Decision-Making
-
-- **Calling the Shots**: The skip makes all strategic decisions, including which player throws each stone and where it should land. This requires constant assessment of ice conditions, opponent positioning, and scoring opportunities.
-
-- **Adapting Mid-End**: Situations often change during an end. Players must be ready to adjust their plans based on how stones land and how the ice is sweeping.
-
-- **Team Communication**: Clear, concise communication is essential. Players must trust the skip’s calls and execute their throws and sweeps with precision.
-
----
-
-## A Rich History: From Scottish Roots to Olympic Glory
-
-Curling has a long and storied history that adds depth to its modern-day practice.
-
-### Origins in Scotland
-
-- **16th Century Beginnings**: Curling originated in Scotland during the 16th century. Early versions of the game were played on frozen lochs using stones and sticks.
-
-- **Evolution**: Over time, the game moved from natural ice bodies to indoor rinks, and the rules were formalized. The first official curling club was established in Edinburgh in 1838.
-
-### Modern Development
-
-- **International Growth**: Curling spread beyond Scotland to other countries, particularly Canada, where it became a national winter sport.
-
-- **Olympic Inclusion**: Curling was included in the Winter Olympic Games in 2002, elevating its status worldwide and drawing global attention to its strategic depth and excitement.
-
-- **World Championships**: The sport now features annual world championships for both men’s and women’s teams, as well as mixed and junior competitions, fostering elite competition and development.
-
----
-
-## Enhancing Your Understanding
-
-This module provides a strong foundation for anyone interested in learning about or participating in curling. To deepen your knowledge, consider exploring the following areas:
-
-- **Official Rules**: Review the full rulebook to understand specifics such as stone delivery, sweeping protocols, and penalty procedures.
-  
-- **Advanced Strategies**: Learn about advanced tactics such as *drawing to the button*, *double takes*, and *tick-tack-toe* systems used by elite teams.
-
-- **Recent Tournament Data**: Stay updated with current rankings, team performances, and tournament results from major events like the Winter Olympics, World Curling Championships, and World Cup series.
-
-By mastering the roles, mechanics, and strategies of curling, you’ll be well-prepared to appreciate the sport as a spectator or step onto the ice as a skilled participant.
+# Mastering the Sport of Curling: A Comprehensive Educational Course
+## 1. Official Rules and Regulations
+### Key Components of the Rules:
+## 2. Historical Context
+### Origins and Evolution:
+## 3. Technical Equipment Information
+### Essential Equipment:
+## 4. Advanced Tactics
+### Core Tactical Elements:
+## 5. Competitive Structure
+### Key Components of the Competitive Landscape:
+## 6. Safety Protocols
+### Key Safety Measures:
+## 7. Training Methodology
+### Comprehensive Training Elements:

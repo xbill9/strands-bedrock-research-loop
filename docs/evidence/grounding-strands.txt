@@ -1,5 +1,7 @@
+Fri Nov 27 08:20:54 PM UTC 2026
+python 3.14.10
 WARNING:strands.event_loop.streaming:original_stop_reason=<end_turn>, new_stop_reason=<tool_use> | overriding stop reason due to toolUse blocks in response
-DEBUG:strands.event_loop._retry:stop_reason=<tool_use> | model call succeeded, resetting retry state
+ERROR:strands.tools.executors._executor:tool_name=<nova_grounding>, available_tools=<[]> | tool not found in registry
 ERROR:strands.tools.executors._executor:tool_name=<nova_grounding>, available_tools=<[]> | tool not found in registry
 ERROR:strands.tools.executors._executor:tool_name=<nova_grounding>, available_tools=<[]> | tool not found in registry
 ERROR:strands.tools.executors._executor:tool_name=<nova_grounding>, available_tools=<[]> | tool not found in registry

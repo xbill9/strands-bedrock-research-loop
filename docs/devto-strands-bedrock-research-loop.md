@@ -163,23 +163,33 @@ def web_search(query: str) -> str:
 
 #### 🔎 Tip: Strands Runs Bedrock Server-Side Tools as Local Tools
 
-Passing `nova_grounding` straight to a Strands agent through `BedrockModel(additional_args={"toolConfig": ...})` fails. Strands sees the `toolUse` block, changes the stop reason, and looks for a local tool of that name. After three searches it sends the citations back in a shape Bedrock refuses:
+Passing `nova_grounding` straight to a Strands agent through `BedrockModel(additional_args={"toolConfig": ...})` fails. Strands sees the `toolUse` block, changes the stop reason, and looks for a local tool of that name. The model keeps searching, and Strands then sends the citations back in a shape Bedrock refuses:
 
 ```
+python 3.14.10
 WARNING:strands.event_loop.streaming:original_stop_reason=<end_turn>, new_stop_reason=<tool_use> | overriding stop reason due to toolUse blocks in response
+ERROR:strands.tools.executors._executor:tool_name=<nova_grounding>, available_tools=<[]> | tool not found in registry
 ERROR:strands.tools.executors._executor:tool_name=<nova_grounding>, available_tools=<[]> | tool not found in registry
 ERROR:strands.tools.executors._executor:tool_name=<nova_grounding>, available_tools=<[]> | tool not found in registry
 ERROR:strands.tools.executors._executor:tool_name=<nova_grounding>, available_tools=<[]> | tool not found in registry
 botocore.errorfactory.ValidationException: An error occurred (ValidationException) when calling the ConverseStream operation: This model doesn't support the citationsContent.content field for assistant messages. Remove citationsContent.content and try again.
 ```
 
-Strands' pull request for Bedrock system tools ([#1318](https://github.com/strands-agents/harness-sdk/pull/1318)) closed as stale on 2026-07-28. The `@tool` wrapper in Step 3 keeps the server-side call inside one Converse request, where Strands never sees it.
+Strands' pull request for Bedrock system tools ([#1318](https://github.com/strands-agents/harness-sdk/pull/1318)) was closed on 2026-07-28 with the comment "Closing stale PR". The `@tool` wrapper in Step 3 keeps the server-side call inside one Converse request, where Strands never sees it.
 
 ---
 
 #### Step 4 — Port the Content Builder and Give It Room
 
-The content builder is a prompt and a model, so it ports in a few lines. One setting matters: a whole course does not fit in Nova 2 Lite's default output limit, and the builder stops with `MaxTokensReachedException`. Every agent's model gets an explicit limit:
+The content builder is a prompt and a model, so it ports in a few lines. One setting matters: a whole course does not fit in Nova 2 Lite's default output limit. The same research, the same prompt, with and without an explicit limit:
+
+```
+python 3.14.10 | model us.amazon.nova-2-lite-v1:0
+default limit: MaxTokensReachedException: Model stopped generating due to maximum token limit. ...
+max_tokens=10000: stop=end_turn output_tokens=2313 secs=13.1
+```
+
+Every agent's model gets the explicit limit:
 
 ```python
 MAX_TOKENS = int(os.environ.get("MAX_TOKENS", "10000"))
@@ -306,7 +316,13 @@ def ping():
     return {"status": "Healthy"}
 ```
 
-AgentCore runs ARM64. `infra/build_zip.sh` builds the Strands wheel from the pinned commit and installs everything for `manylinux aarch64` and Python 3.14 (`PYTHON_3_14`) into one code package, so no ARM64 Docker build is needed. `infra/deploy_agents.sh` uploads it and creates three runtimes with `serverProtocol: A2A` and IAM inbound auth.
+AgentCore runs ARM64. `infra/build_zip.sh` builds the Strands wheel from the pinned commit and installs everything for `manylinux aarch64` and Python 3.14 (`PYTHON_3_14`) into one code package, so no ARM64 Docker build is needed. `infra/deploy_agents.sh` uploads it and creates three runtimes with `serverProtocol: A2A` and IAM inbound auth. What AgentCore reports for them:
+
+```
+srl_researcher	READY	V2	PYTHON_3_14	A2A-Version
+srl_judge	READY	V2	PYTHON_3_14	A2A-Version
+srl_content_builder	READY	V2	PYTHON_3_14	A2A-Version
+```
 
 The agent card must advertise the runtime's own invocation URL, because the A2A client sends its messages to the URL in the card. That URL contains the runtime ARN, so each runtime is created first and then updated with `PUBLIC_URL` set.
 
@@ -314,25 +330,29 @@ The agent card must advertise the runtime's own invocation URL, because the A2A 
 
 #### 🔎 Tip: Allowlist the A2A-Version Header
 
-An `a2a-sdk` 1.x client sends `A2A-Version: 1.0` with every call, and an `a2a-sdk` 1.x server treats a call without that header as version 0.3. AgentCore passes only allowlisted request headers through to the runtime, so a default runtime refuses every call:
+An `a2a-sdk` 1.x client sends `A2A-Version: 1.0` with every call, and an `a2a-sdk` 1.x server treats a call without that header as version 0.3. AgentCore passes only allowlisted request headers through to the runtime. With the allowlist removed from the researcher, every call is refused, and with it back the runtime accepts them:
 
 ```
+srl_researcher-KG3wumEycS READY allowlist: None
 node_id=<researcher>, error=<A2A version '0.3' is not supported by this handler. Expected version '1.0'.> | node failed
+srl_researcher-KG3wumEycS READY allowlist: ['A2A-Version']
 ```
 
-One setting on each runtime fixes it:
+The setting on each runtime:
 
 ```bash
 --request-header-configuration '{"requestHeaderAllowlist": ["A2A-Version"]}'
 ```
 
-The same loop through AgentCore, called from a laptop:
+The same loop through AgentCore, called from a laptop. This time the judge failed the first round and passed the second:
 
 ```
-status=Status.COMPLETED total_s=22.5 order=['researcher', 'judge', 'content_builder']
-  researcher          6.9 s
-  judge               4.4 s
-  content_builder    11.1 s
+status=Status.COMPLETED total_s=34.6 order=['researcher', 'judge', 'researcher', 'judge', 'content_builder']
+  researcher          6.5 s
+  judge               6.5 s
+  researcher          7.2 s
+  judge               1.3 s
+  content_builder    13.0 s
 judge_verdict=pass
 ```
 
@@ -355,19 +375,42 @@ make deploy
 make url
 ```
 
+```
+=== 3/4 ECS Express Mode service ===
+=== 4/4 endpoint ===
+https://sr-1ba486a6fd3b4b38aaa010d72429617c.ecs.us-east-1.on.aws
+```
+
+One course requested through that endpoint, as the browser sees the stream:
+
+```
+progress 🔍 Researcher is gathering information... (round 1)
+progress ⚖️ Judge is evaluating findings... (round 1)
+progress ⚖️ Judge verdict: fail
+progress 🔍 Researcher is gathering information... (round 2)
+progress ⚖️ Judge is evaluating findings... (round 2)
+progress ⚖️ Judge verdict: pass
+progress ✍️ Content Builder is writing the course...
+result # Comprehensive Course: Mastering the Sport of Curling ...
+```
+
 ---
 
 #### 🔎 Tip: A Remote Failure Arrives as a Reply
 
-When a remote agent fails, `A2AAgent` returns the text `Agent execution failed` as an ordinary reply, and the graph reports success:
+When a remote agent fails, `A2AAgent` returns the text `Agent execution failed` as an ordinary reply, and the graph reports success. A content builder started with `MAX_TOKENS=200` fails on its side, and the graph still completes; only the orchestrator's own check on that text reports it:
 
 ```
-status=Status.COMPLETED total_s=15.0 order=['researcher', 'judge', 'content_builder']
-...
-Agent execution failed
+content builder started with MAX_TOKENS=200
+status=Status.COMPLETED total_s=9.2 order=['researcher', 'judge', 'content_builder']
+  researcher          6.6 s
+  judge               1.1 s
+  content_builder     1.5 s
+judge_verdict=pass
+content_builder FAILED on the remote side
 ```
 
-The web app and the orchestrator check for that text and show an error.
+The content builder's own log holds the cause, `raise MaxTokensReachedException(`. The web app makes the same check and shows an error.
 
 ---
 
@@ -400,9 +443,9 @@ make destroy
 
 ```
 deleted ECS service srl-web
-deleted runtime srl_researcher-1ZTMmgFFlM
-deleted runtime srl_judge-QR7eHH2NKG
-deleted runtime srl_content_builder-Gfmn1D3k1l
+deleted runtime srl_researcher-KG3wumEycS
+deleted runtime srl_judge-BGS7R9CY4i
+deleted runtime srl_content_builder-3ifzo86lPV
 deleted ECR repo srl-web
 deleted code bucket
 deleted role srl-web-task
@@ -417,12 +460,12 @@ The goal of this article was to port an ADK research, judge and course loop to S
 
 - 🟢 The judge's prompt and Pydantic schema carried over unchanged, and its verdict crossed A2A as JSON text.
 - 🟢 One graph replaced `SequentialAgent`, `LoopAgent` and the escalation agent; the fail path ran three rounds in 31.2 s and stopped with no course.
-- 🟢 Through AgentCore Runtime, one pass of the loop took 22.5 s.
+- 🟢 Through AgentCore Runtime the loop took 34.6 s for two rounds and a course, and the public web app ran a two-round course end to end.
 - ❌ Strands treats Bedrock's `nova_grounding` as a missing local tool; it works inside a `@tool` that calls Converse.
 - ❌ AgentCore drops the `A2A-Version` header unless it is allowlisted, and `a2a-sdk` 1.x then refuses every call as version 0.3.
 - ⚠️ A2A 1.x in Strands comes from an unmerged pull request, and a failed remote agent comes back as a successful reply.
 
-Scope: one AWS account in us-east-1 on 2026-11-27, Amazon Nova 2 Lite (`us.amazon.nova-2-lite-v1:0`) for all three agents, Python 3.14, Strands built from harness-sdk commit `95477761` with `a2a-sdk` 1.3.1. Each timing is a single run on "Curling": the local runs in Docker on one laptop, the AgentCore run called from the same laptop with the agents on the `PYTHON_3_13` runtime, before the move to 3.14. The model's searches and verdicts vary between runs, so the times and round counts will too.
+Scope: one AWS account in us-east-1 on 2026-11-27, Amazon Nova 2 Lite (`us.amazon.nova-2-lite-v1:0`) for all three agents, Python 3.14 everywhere (3.14.10 in the containers, `PYTHON_3_14` on AgentCore, platform V2), Strands built from harness-sdk commit `95477761` with `a2a-sdk` 1.3.1. Each timing is a single run on "Curling": the local runs in Docker on one laptop, the AgentCore run called from the same laptop. The model's searches and verdicts vary between runs, so the times and round counts will too.
 
 The strategy for porting an ADK multi-agent loop to Strands on Bedrock was validated with an incremental step by step approach.
 
