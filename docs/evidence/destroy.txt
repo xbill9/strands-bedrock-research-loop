@@ -1,0 +1,10 @@
+# Output of `make destroy`, captured verbatim from the terminal on 2026-11-27 (us-east-1).
+infra/destroy.sh
+deleted ECS service srl-web
+deleted runtime srl_researcher-1ZTMmgFFlM
+deleted runtime srl_judge-QR7eHH2NKG
+deleted runtime srl_content_builder-Gfmn1D3k1l
+deleted ECR repo srl-web
+deleted code bucket
+deleted role srl-web-task
+deleted role srl-agentcore-exec

@@ -1,0 +1,15 @@
+Fri Nov 27 07:39:32 PM UTC 2026
+secs 4.8 stop end_turn usage {'inputTokens': 142, 'outputTokens': 177, 'totalTokens': 319}
+['toolUse'] {"toolUse": {"toolUseId": "tooluse_oicVXsnNywS9VVRIle_knA", "name": "nova_grounding", "input": {"query": "AWS Nitro Sandboxes announcement November 2026"}, "type": "server_tool_use"}}
+['toolResult'] {"toolResult": {"toolUseId": "tooluse_oicVXsnNywS9VVRIle_knA", "content": [{"text": "[HIDDEN]"}], "status": "success", "type": "nova_grounding_result"}}
+['toolUse'] {"toolUse": {"toolUseId": "tooluse_or8cuLkGazEMDMczRZdnBQ", "name": "nova_grounding", "input": {"query": "AWS Nitro Sandboxes announcement details November 2026"}, "type": "server_tool_use"}}
+['toolResult'] {"toolResult": {"toolUseId": "tooluse_or8cuLkGazEMDMczRZdnBQ", "content": [{"text": "[HIDDEN]"}], "status": "success", "type": "nova_grounding_result"}}
+['toolUse'] {"toolUse": {"toolUseId": "tooluse_ZENug8tVJ6KfJ2Jx_3aKBg", "name": "nova_grounding", "input": {"query": "AWS Nitro Sandboxes key announcements November 2026"}, "type": "server_tool_use"}}
+['toolResult'] {"toolResult": {"toolUseId": "tooluse_ZENug8tVJ6KfJ2Jx_3aKBg", "content": [{"text": "[HIDDEN]"}], "status": "success", "type": "nova_grounding_result"}}
+['text'] {"text": "AWS announced the general availability of Nitro Sandboxes for Amazon EKS, ECS, and EC2 on November 9, 2026, providing hardware-isolated environments for workloads"}
+['citationsContent'] {"citationsContent": {"citations": [{"location": {"web": {"url": "https://aws.amazon.com/about-aws/whats-new/2026/11/nitro-sandboxes-eks-ecs-ec2/", "domain": "amazon.com"}}}]}}
+['citationsContent'] {"citationsContent": {"citations": [{"location": {"web": {"url": "https://aws.amazon.com/blogs/containers/aws-nitro-sandboxes-hardware-enforced-workload-isolation-on-amazon-eks/", "domain": "amazon.com"}}}]}}
+['text'] {"text": ". Nitro Sandboxes enable secure execution of untrusted, multi-tenant, or regulated workloads, including AI agents running LLM-generated code, with near-native EC2 performance and no additional charge"}
+['citationsContent'] {"citationsContent": {"citations": [{"location": {"web": {"url": "https://aws.amazon.com/about-aws/whats-new/2026/11/nitro-sandboxes-eks-ecs-ec2/", "domain": "amazon.com"}}}]}}
+['citationsContent'] {"citationsContent": {"citations": [{"location": {"web": {"url": "https://aws.amazon.com/blogs/containers/aws-nitro-sandboxes-hardware-enforced-workload-isolation-on-amazon-eks/", "domain": "amazon.com"}}}]}}
+['text'] {"text": "."}

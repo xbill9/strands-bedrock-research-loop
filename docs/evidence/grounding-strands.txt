@@ -1,0 +1,9 @@
+WARNING:strands.event_loop.streaming:original_stop_reason=<end_turn>, new_stop_reason=<tool_use> | overriding stop reason due to toolUse blocks in response
+DEBUG:strands.event_loop._retry:stop_reason=<tool_use> | model call succeeded, resetting retry state
+ERROR:strands.tools.executors._executor:tool_name=<nova_grounding>, available_tools=<[]> | tool not found in registry
+ERROR:strands.tools.executors._executor:tool_name=<nova_grounding>, available_tools=<[]> | tool not found in registry
+ERROR:strands.tools.executors._executor:tool_name=<nova_grounding>, available_tools=<[]> | tool not found in registry
+ERROR:strands.event_loop.event_loop:exception=<ValidationException> | event loop cycle failed
+botocore.errorfactory.ValidationException: An error occurred (ValidationException) when calling the ConverseStream operation: This model doesn't support the citationsContent.content field for assistant messages. Remove citationsContent.content and try again.
+botocore.errorfactory.ValidationException: An error occurred (ValidationException) when calling the ConverseStream operation: This model doesn't support the citationsContent.content field for assistant messages. Remove citationsContent.content and try again.
+strands.types.exceptions.EventLoopException: An error occurred (ValidationException) when calling the ConverseStream operation: This model doesn't support the citationsContent.content field for assistant messages. Remove citationsContent.content and try again.
