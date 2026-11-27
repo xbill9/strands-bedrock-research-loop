@@ -1,0 +1,16 @@
+Porting an ADK Research and Judge Loop to Strands on Bedrock AgentCore, With A2A 1.x
+
+A three-agent researcher, judge and course builder moved from Google ADK to Strands Agents on Amazon Bedrock: Nova Web Grounding for search, a Strands graph for the loop, AgentCore Runtime for the agents, ECS Express Mode for the web app, and A2A 1.x from an unmerged Strands pull request.
+
+What is in it:
+
+- 🟢 The judge's prompt and Pydantic schema carried over unchanged, and its verdict crossed A2A as JSON text.
+- 🟢 One graph replaced SequentialAgent, LoopAgent and the escalation agent; the fail path ran three rounds in 31.2 s and stopped with no course.
+- 🟢 Through AgentCore Runtime the loop took 34.6 s for two rounds and a course, and the public web app ran a two-round course end to end.
+- ❌ Strands treats Bedrock's nova_grounding as a missing local tool; it works inside a @tool that calls Converse.
+
+dev.to (AWS Community Builders): https://dev.to/aws-builders/porting-an-adk-research-and-judge-loop-to-strands-on-bedrock-agentcore-with-a2a-1x-209j
+AWS Builder Center: https://builder.aws.com/content/3MhrAkDyxwQ4xkRK6FbHOkKTS2I/porting-an-adk-research-and-judge-loop-to-strands-on-bedrock-agentcore-with-a2a-1x
+Medium: https://medium.com/@xbill999/porting-an-adk-research-and-judge-loop-to-strands-on-bedrock-agentcore-with-a2a-1-x-e19713ee2ff8
+Substack: https://xbill9.substack.com/p/porting-an-adk-research-and-judge
+GitHub: https://github.com/xbill9/strands-bedrock-research-loop

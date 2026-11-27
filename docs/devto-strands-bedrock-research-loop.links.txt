@@ -1,7 +1,7 @@
 devto-aws = https://dev.to/aws-builders/porting-an-adk-research-and-judge-loop-to-strands-on-bedrock-agentcore-with-a2a-1x-209j
-medium = PENDING
-builder = PENDING
-substack = PENDING
-linkedin-article = PENDING
-linkedin = PENDING
+medium = https://medium.com/@xbill999/porting-an-adk-research-and-judge-loop-to-strands-on-bedrock-agentcore-with-a2a-1-x-e19713ee2ff8
+builder = https://builder.aws.com/content/3MhrAkDyxwQ4xkRK6FbHOkKTS2I/porting-an-adk-research-and-judge-loop-to-strands-on-bedrock-agentcore-with-a2a-1x
+substack = https://xbill9.substack.com/p/porting-an-adk-research-and-judge
+linkedin-article = https://www.linkedin.com/pulse/porting-adk-research-judge-loop-strands-bedrock-agentcore-mclean-v0ajc/
+linkedin = https://www.linkedin.com/feed/update/urn:li:ugcPost:7532190003645452288/
 repo = https://github.com/xbill9/strands-bedrock-research-loop

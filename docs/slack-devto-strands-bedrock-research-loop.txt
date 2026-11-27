@@ -1,0 +1,20 @@
+This article provides a step by step guide to porting a Google ADK multi-agent system to Strands Agents on Amazon Bedrock. A researcher searches the web, a judge passes or fails the research for up to three rounds, and a content builder turns the approved research into a course. Each agent is its own A2A service on Amazon Bedrock AgentCore Runtime, and the original web app runs unchanged on Amazon ECS Express Mode.
+Repository: https://github.com/xbill9/strands-bedrock-research-loop
+The source is the course creator in multi-agent-loop, an update of Google's ADK 2.0 and A2A codelab. Four ADK services: a researcher with google_search, a judge with a Pydantic output schema, a content builder, and an orchestrator that wires them together with SequentialAgent and LoopAgent.
+
+Builder Center Article is here:
+https://builder.aws.com/content/3MhrAkDyxwQ4xkRK6FbHOkKTS2I/porting-an-adk-research-and-judge-loop-to-strands-on-bedrock-agentcore-with-a2a-1x
+
+Medium is here:
+https://medium.com/@xbill999/porting-an-adk-research-and-judge-loop-to-strands-on-bedrock-agentcore-with-a2a-1-x-e19713ee2ff8
+
+Substack is here:
+https://xbill9.substack.com/p/porting-an-adk-research-and-judge
+
+Dev.to is here:
+https://dev.to/aws-builders/porting-an-adk-research-and-judge-loop-to-strands-on-bedrock-agentcore-with-a2a-1x-209j
+
+Linked In is here:
+https://www.linkedin.com/feed/update/urn:li:ugcPost:7532190003645452288/
+
+#AWS #Bedrock #Strands #AgentCore
