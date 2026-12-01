@@ -1,39 +1,41 @@
 # Strands + Bedrock port of the ADK research -> judge -> course loop.
-.PHONY: all help lint local down test deploy url destroy clean
+.PHONY: all help install lint local down test deploy url destroy clean
 
 all: help
 
 help:
+	@echo "make install   install the packages into the active python3"
 	@echo "make lint      ruff lint and format check (offline)"
-	@echo "make local     run everything in Docker; UI at http://localhost:8000"
-	@echo "make down      stop the local containers"
+	@echo "make local     agents and UI on this machine; UI at http://localhost:8000"
+	@echo "make down      stop the local processes"
 	@echo "make test      fail-path check: a judge that always fails, loop stops after 3 rounds (calls Bedrock)"
-	@echo "make deploy    agents to AgentCore, UI to ECS Express Mode; prints the public URL"
+	@echo "make deploy    agents to AgentCore, UI to ECS Express Mode (image built in CodeBuild); prints the public URL"
 	@echo "make url       print the public URL"
 	@echo "make destroy   delete everything make deploy created"
-	@echo "make clean     remove build output and caches"
+	@echo "make clean     remove build output, logs and caches"
+
+# Strands with A2A 1.x (strands-agents/harness-sdk PR #3923), built from a git commit. The version stamp keeps pip
+# from reading it as 0.1.dev; --no-deps because requirements.txt carries its requirements (see the note there).
+STRANDS := strands-agents @ git+https://github.com/waitasecant/harness-sdk@95477761ec3837f68ddf540bf5e766cf431fcaf1\#subdirectory=strands-py
+
+install:
+	python3 -m pip install -r requirements.txt
+	SETUPTOOLS_SCM_PRETEND_VERSION=1.66.0+pr3923 python3 -m pip install --no-deps "$(STRANDS)"
 
 lint:
 	ruff check .
 	ruff format --check .
 	@echo "lint OK"
 
-# Containers get your current short-lived AWS session; rerun `make local` when it expires.
 local:
-	aws configure export-credentials --format env-no-export > .aws.env && chmod 600 .aws.env
-	docker build -q -t srl-base base
-	docker build -q -t srl-agents .
-	docker compose up -d --force-recreate
-	@echo "UI: http://localhost:8000"
+	infra/local.sh up
 
 down:
-	docker compose --profile test down
-	rm -f .aws.env
+	infra/local.sh down
 
-test: local
-	docker compose --profile test up -d stub_judge
-	docker compose run --rm -e RESEARCHER_URL=http://researcher:8001/ -e JUDGE_URL=http://stub_judge:8012/ \
-	  -e CONTENT_BUILDER_URL=http://content_builder:8003/ researcher python orchestrator.py Curling
+test:
+	infra/local.sh up stub
+	cd agents && JUDGE_URL=http://localhost:8012/ python3 orchestrator.py Curling
 
 deploy:
 	infra/build_zip.sh
@@ -49,4 +51,4 @@ destroy:
 	infra/destroy.sh
 
 clean:
-	rm -rf build agents/__pycache__ app/__pycache__ .ruff_cache
+	rm -rf build .run agents/__pycache__ app/__pycache__ tests/__pycache__ .ruff_cache

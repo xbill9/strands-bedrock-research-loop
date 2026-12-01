@@ -1,0 +1,21 @@
+# Install: make install. Strands itself is the A2A 1.x migration (strands-agents/harness-sdk PR #3923); the Makefile
+# and Dockerfile install it with --no-deps because it pins watchdog<7, which would downgrade watchdog for google-adk
+# on a shared python3. Its other requirements are listed here.
+a2a-sdk[http-server,sql]>=1.3.1,<2
+boto3
+# Needed to use an `aws login` profile locally.
+botocore[crt]
+docstring-parser
+fastapi
+httpx
+jsonschema
+mcp<2.4
+opentelemetry-api
+opentelemetry-instrumentation-threading
+opentelemetry-sdk
+pydantic
+pyyaml
+starlette
+typing-extensions
+uvicorn
+watchdog

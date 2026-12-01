@@ -4,9 +4,10 @@ Serve it on 8012 and point the orchestrator's JUDGE_URL at it: the researcher sh
 run MAX_ROUNDS times, the judge MAX_ROUNDS times, and the content builder never.
 """
 
+import os
 import sys
 
-sys.path.insert(0, "/app/agents")
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "agents"))
 from strands import Agent
 
 from common import model, serve

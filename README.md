@@ -7,12 +7,14 @@ fails the research (up to three rounds), and a content builder writes the course
 ## Use it
 
 ```bash
+make install   # packages into your python3
 make local     # run it on your machine: http://localhost:8000
 make deploy    # put it on AWS and print the public URL
 make destroy   # remove it from AWS
 ```
 
-`make help` lists the rest. Needs Docker and a signed-in AWS CLI (us-east-1).
+`make help` lists the rest. Needs `python3` and a signed-in AWS CLI (`aws login`, us-east-1). No Docker:
+`make local` runs four processes on the host, and `make deploy` builds the web app's image in AWS CodeBuild.
 
 ## What runs where
 
