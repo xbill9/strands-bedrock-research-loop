@@ -15,7 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "agents"))
-from orchestrator import build_graph, verdict
+from orchestrator import REMOTE_FAILURE, build_graph, verdict
 
 logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("app")
@@ -50,6 +50,7 @@ async def chat_stream(request: SimpleChatRequest):
     async def events():
         rounds = 0
         course = ""
+        failed = []  # agents whose remote call failed; the graph stops at the first one
         try:
             async for ev in graph.stream_async(request.message):
                 kind = ev.get("type")
@@ -60,9 +61,11 @@ async def chat_stream(request: SimpleChatRequest):
                     yield line(
                         "progress", START.get(node, node) + (f" (round {rounds})" if node != "content_builder" else "")
                     )
-                elif kind == "multiagent_node_stop" and ev.get("node_id") == "judge":
-                    v = verdict(graph.state)
-                    yield line("progress", f"⚖️ Judge verdict: {v}")
+                elif kind == "multiagent_node_stop":
+                    if str(ev["node_result"].result).strip() == REMOTE_FAILURE:
+                        failed.append(ev["node_id"])
+                    elif ev["node_id"] == "judge":
+                        yield line("progress", f"⚖️ Judge verdict: {verdict(graph.state)}")
                 elif kind == "multiagent_result":
                     res = ev["result"].results.get("content_builder")
                     course = str(res.result).strip() if res else ""
@@ -70,8 +73,8 @@ async def chat_stream(request: SimpleChatRequest):
             log.exception("graph failed")
             yield line("result", f"# Error\n\nThe pipeline failed: `{type(e).__name__}: {e}`")
             return
-        if course == "Agent execution failed":
-            course = "# Error\n\nThe content builder failed on the remote side."
+        if failed:
+            course = f"# Error\n\nThe {failed[0].replace('_', ' ')} failed on the remote side."
         elif not course:
             course = f"# No course\n\nThe judge did not pass the research in {rounds} round(s)."
         log.info("rounds=%d course_chars=%d", rounds, len(course))

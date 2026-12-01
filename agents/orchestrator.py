@@ -34,16 +34,28 @@ def remote(name: str, default_url: str) -> A2AAgent:
     return A2AAgent(endpoint=runtime_url(arn, region), name=name, client_config=ClientConfig(httpx_client=http))
 
 
-def verdict(state) -> str:
-    """'pass' or 'fail' from the judge's latest JSON reply, as ADK's EscalationChecker read it."""
-    node = state.results.get("judge")
-    if node is None:
-        return "none"
-    text = str(node.result).strip()
+# A2AAgent hands a remote failure back as an ordinary reply with this text.
+REMOTE_FAILURE = "Agent execution failed"
+
+
+def read_verdict(text: str) -> str:
+    """'pass' or 'fail' from a judge reply, as ADK's EscalationChecker read it; 'error' if the judge call failed.
+
+    An unreadable reply counts as 'fail'. 'error' matches neither edge, so the graph stops there
+    instead of re-running the research as if the judge had rejected it.
+    """
+    if text == REMOTE_FAILURE:
+        return "error"
     try:
         return json.loads(text[text.index("{") : text.rindex("}") + 1]).get("status", "fail")
     except ValueError:
         return "pass" if '"status": "pass"' in text or '"status":"pass"' in text else "fail"
+
+
+def verdict(state) -> str:
+    """The verdict in the judge's latest reply."""
+    node = state.results.get("judge")
+    return "none" if node is None else read_verdict(str(node.result).strip())
 
 
 def judge_runs(state) -> int:
@@ -52,6 +64,12 @@ def judge_runs(state) -> int:
 
 def passed(state) -> bool:
     return verdict(state) == "pass"
+
+
+def researched(state) -> bool:
+    """Judge the research only if the researcher call worked; otherwise the graph stops there."""
+    node = state.results.get("researcher")
+    return node is not None and str(node.result).strip() != REMOTE_FAILURE
 
 
 def failed(state) -> bool:
@@ -64,7 +82,7 @@ def build_graph():
     b.add_node(remote("researcher", "http://localhost:8001/"), "researcher")
     b.add_node(remote("judge", "http://localhost:8002/"), "judge")
     b.add_node(remote("content_builder", "http://localhost:8003/"), "content_builder")
-    b.add_edge("researcher", "judge")
+    b.add_edge("researcher", "judge", condition=researched)
     b.add_edge("judge", "researcher", condition=failed)
     b.add_edge("judge", "content_builder", condition=passed)
     b.add_edge("researcher", "content_builder", condition=passed)
@@ -75,7 +93,7 @@ def build_graph():
 
 
 async def run(topic: str):
-    """Run the graph, timing each node execution from the stream events."""
+    """Run the graph; return each node execution as (node, seconds, reply text), from the stream events."""
     graph = build_graph()
     stages, started, result = [], {}, None
     async for ev in graph.stream_async(topic):
@@ -83,7 +101,8 @@ async def run(topic: str):
         if kind == "multiagent_node_start":
             started[ev["node_id"]] = time.time()
         elif kind == "multiagent_node_stop":
-            stages.append((ev["node_id"], time.time() - started.pop(ev["node_id"])))
+            text = str(ev["node_result"].result).strip()
+            stages.append((ev["node_id"], time.time() - started.pop(ev["node_id"]), text))
         elif kind == "multiagent_result":
             result = ev["result"]
     return graph, result, stages
@@ -93,17 +112,21 @@ def main(topic: str) -> None:
     import asyncio
 
     t0 = time.time()
-    graph, result, stages = asyncio.run(run(topic))
-    print(f"status={result.status} total_s={time.time() - t0:.1f} order={[n for n, _ in stages]}")
-    for node, secs in stages:
-        print(f"  {node:16s} {secs:6.1f} s")
-    print(f"judge_verdict={verdict(graph.state)}")
+    _, result, stages = asyncio.run(run(topic))
+    print(f"status={result.status} total_s={time.time() - t0:.1f} order={[n for n, _, _ in stages]}")
+    round_ = 0
+    for node, secs, text in stages:
+        line = f"  {node:16s} {secs:6.1f} s"
+        if node == "judge":
+            round_ += 1
+            line += f"  round={round_} verdict={read_verdict(text)} reply={text[:120]!r}"
+        print(line)
+    failed_nodes = [node for node, _, text in stages if text == REMOTE_FAILURE]
+    if failed_nodes:
+        print(f"FAILED on the remote side: {', '.join(failed_nodes)} (see that agent's log)")
+        sys.exit(1)
     course = result.results.get("content_builder")
     text = str(course.result).strip() if course else ""
-    # A2AAgent hands a remote failure back as an ordinary reply with this text.
-    if text == "Agent execution failed":
-        print("content_builder FAILED on the remote side")
-        sys.exit(1)
     print("\n" + (text or "(no course: the judge never passed the research)"))
 
 
